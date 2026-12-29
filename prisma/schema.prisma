@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  MENTOR
+}
+
+enum DoubtStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum ChapterStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+model User {
+  id           String         @id @default(cuid())
+  name         String
+  email        String         @unique
+  passwordHash String
+  role         Role           @default(STUDENT)
+  createdAt    DateTime       @default(now())
+  mistakes     Mistake[]
+  doubts       Doubt[]        @relation("StudentDoubts")
+  replies      Doubt[]        @relation("MentorReplies")
+  sessions     StudySession[]
+  tests        MockTest[]
+}
+
+model Subject {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  color    String    @default("#6d5dfc")
+  chapters Chapter[]
+  mistakes Mistake[]
+  doubts   Doubt[]
+  tests    MockTest[]
+}
+
+model Chapter {
+  id        String        @id @default(cuid())
+  title     String
+  subjectId String
+  subject   Subject       @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  targetDate DateTime?
+  status    ChapterStatus @default(NOT_STARTED)
+  createdAt DateTime      @default(now())
+}
+
+model Mistake {
+  id         String   @id @default(cuid())
+  subjectId  String
+  subject    Subject  @relation(fields: [subjectId], references: [id])
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  topic      String
+  question   String
+  reason     String
+  notes      String   @default("")
+  nextReview DateTime @default(now())
+  interval   Int      @default(0)
+  ease       Float    @default(2.5)
+  lastRating String?
+  createdAt  DateTime @default(now())
+}
+
+model Doubt {
+  id        String      @id @default(cuid())
+  title     String
+  body      String
+  priority  Priority    @default(MEDIUM)
+  status    DoubtStatus @default(OPEN)
+  subjectId String
+  subject   Subject     @relation(fields: [subjectId], references: [id])
+  studentId String
+  student   User        @relation("StudentDoubts", fields: [studentId], references: [id])
+  reply     String?
+  mentorId  String?
+  mentor    User?       @relation("MentorReplies", fields: [mentorId], references: [id])
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+}
+
+model StudySession {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  subject   String
+  minutes   Int
+  note      String   @default("")
+  studiedAt DateTime @default(now())
+}
+
+model MockTest {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  subjectId String
+  subject   Subject  @relation(fields: [subjectId], references: [id])
+  title     String
+  score     Float
+  total     Float
+  accuracy  Float
+  minutes   Int
+  takenAt   DateTime @default(now())
+}
+
+model WorkspaceSettings {
+  id        String   @id @default("default")
+  brandName String   @default("CohortStudy")
+  accent    String   @default("#6d5dfc")
+  updatedAt DateTime @updatedAt
+}
